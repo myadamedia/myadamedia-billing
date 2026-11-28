@@ -25,7 +25,7 @@ const mnsNames = (lang === 'en')
         <% }) %>
       </select>
       <select class="fs" id="yearSelect" style="width:90px" onchange="window.location='/admin/reports?year='+this.value+'&month='+document.getElementById('monthSelect').value">
-        <% for(let y=new Date().getFullYear(); y>=2023; y--){ %>
+        <% for(let y=Math.max(new Date().getFullYear() + 1, 2027); y>=2023; y--){ %>
         <option value="<%= y %>" <%= filterYear==y?'selected':'' %>><%= y %></option>
         <% } %>
       </select>

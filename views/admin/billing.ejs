@@ -88,7 +88,7 @@
         <% } %>
       </select>
       <select class="fs" name="year" style="width:100px" onchange="this.form.submit()">
-        <% for(let y=new Date().getFullYear(); y>=2023; y--){ %>
+        <% for(let y=Math.max(new Date().getFullYear() + 1, 2027); y>=2023; y--){ %>
         <option value="<%= y %>" <%= filterYear==y?'selected':'' %>><%= y %></option>
         <% } %>
       </select>
@@ -221,8 +221,8 @@
               <td>
                 <% 
                   const now = new Date();
-                  const dueMonthStr = String(now.getMonth() + 1).padStart(2, '0');
-                  const dueYear = now.getFullYear();
+                  const dueMonthStr = String(inv.period_month || (now.getMonth() + 1)).padStart(2, '0');
+                  const dueYear = inv.period_year || now.getFullYear();
                   const dueDateStr = `${String(inv.isolate_day || 10).padStart(2, '0')}/${dueMonthStr}/${dueYear}`;
                 %>
                 <span class="badge bm"><i class="bi bi-calendar-event"></i> <%= dueDateStr %></span>
@@ -325,8 +325,8 @@
           <div class="fg">
             <label class="fl"><%= t('admin.billing.year', 'Tahun') %></label>
             <select class="fs" name="year" required>
-              <% for(let y=new Date().getFullYear(); y>=2023; y--){ %>
-              <option value="<%= y %>"><%= y %></option>
+              <% for(let y=Math.max(new Date().getFullYear() + 1, 2027); y>=2023; y--){ %>
+              <option value="<%= y %>" <%= y===new Date().getFullYear() ? 'selected' : '' %>><%= y %></option>
               <% } %>
             </select>
           </div>

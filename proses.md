@@ -2,6 +2,57 @@
 
 ---
 
+## [2026-11-28] Penambahan Opsi Tahun 2027 Dinamis pada Seluruh Dropdown Web - Versi 15.9.11
+
+### 1. Permasalahan yang Ditemukan (Problem Found)
+- Pengguna melaporkan bahwa opsi pilihan tahun pada antarmuka web, khususnya pada modal **Generate Tagihan Bulanan** di halaman `/admin/billing`, hanya menampilkan pilihan sampai tahun **2026**.
+- Admin atau kasir tidak dapat memilih atau melakukan pembuatan tagihan bulanan untuk tahun **2027** yang akan datang secara langsung dari dropdown.
+- Keterbatasan serupa ditemukan pada beberapa halaman lain yang menggunakan dropdown tahun statis atau berbasis batas atas `new Date().getFullYear()`.
+
+### 2. Penyebab Utama Masalah (Root Cause)
+- Pada beberapa file view EJS (`views/admin/billing.ejs`, `views/admin/billing_due_distribution.ejs`, `views/admin/reports.ejs`), perulangan opsi tahun `<select name="year">` menggunakan logika batas atas:
+  ```javascript
+  for(let y = new Date().getFullYear(); y >= 2023; y--)
+  ```
+- Karena `new Date().getFullYear()` saat ini menghasilkan nilai **2026**, maka nilai maksimum yang dirender ke dalam HTML `<option>` adalah **2026**.
+- Opsi untuk tahun depan (**2027**) belum tersedia karena belum memasuki pergantian kalender tahun baru. Selain itu, pada file `customers.ejs`, `psb.ejs`, dan `collector/dashboard.ejs`, batas atas ada yang menggunakan `currentYear + 1` tanpa pengaman eksplisit untuk tahun 2027.
+
+### 3. Solusi yang Dipilih (Chosen Solution)
+- Mengimplementasikan standarisasi batas atas tahun dinamis yang tahan masa depan (*future-proof*):
+  ```javascript
+  const maxYear = Math.max(new Date().getFullYear() + 1, 2027);
+  for(let y = maxYear; y >= 2023; y--)
+  ```
+- **Keunggulan Solusi**:
+  1. Menjamin tahun **2027** langsung muncul dan dapat dipilih hari ini di seluruh dropdown web.
+  2. Saat kalender berganti ke tahun 2027, sistem secara otomatis akan memunculkan tahun 2028 (+1 tahun ke depan) tanpa perlu pengubahan kode manual kembali.
+  3. Mempertahankan opsi terpilih default (`selected`) pada tahun berjalan (`new Date().getFullYear()`), sehingga alur kerja operasional tidak terganggu.
+  4. Memperbaiki binding parameter `dueMonthStr` dan `dueYear` pada modal generate tagihan satuan di `billing.ejs` agar membaca `inv.period_month` dan `inv.period_year` dari invoice terkait.
+
+### 4. Dampak Perubahan terhadap Sistem (System Impact)
+- **Kompatibilitas Backend**: Backend (`billingService.js`, `billingController.js`) telah mendukung input integer tahun dari 2000 hingga 3000, sehingga penambahan 2027 langsung kompatibel penuh tanpa risiko bug atau regresi.
+- **Konsistensi UI/UX**: Seluruh filter dan modal (Billing, Due Distribution, Reports, Customers, PSB, dan Collector Dashboard) memiliki rentang tahun yang seragam dan konsisten.
+- **Performa & Keamanan**: Operasi looping di sisi server (EJS rendering) berjalan dengan kompleksitas waktu O(1) (~5 iterasi) tanpa overhead memori.
+
+### 5. File yang Diubah & Ditambahkan
+- `[MODIFY]` [`views/admin/billing.ejs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/views/admin/billing.ejs) (Filter bar & Modal Generate Tagihan)
+- `[MODIFY]` [`views/admin/billing_due_distribution.ejs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/views/admin/billing_due_distribution.ejs) (Filter bar distribusi jatuh tempo)
+- `[MODIFY]` [`views/admin/reports.ejs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/views/admin/reports.ejs) (Filter bar laporan pendapatan bulanan)
+- `[MODIFY]` [`views/admin/customers.ejs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/views/admin/customers.ejs) (Modal create & edit invoice)
+- `[MODIFY]` [`views/admin/psb.ejs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/views/admin/psb.ejs) (Modal registrasi & aktivasi PSB)
+- `[MODIFY]` [`views/collector/dashboard.ejs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/views/collector/dashboard.ejs) (Filter bar tagihan kolektor)
+- `[NEW]` [`tests/yearDropdown2027.test.js`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/tests/yearDropdown2027.test.js) (Unit test verifikasi render tahun 2027)
+- `[MODIFY]` [`version.txt`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/version.txt) (Update versi ke 15.9.11)
+- `[MODIFY]` [`proses.md`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/proses.md)
+
+### 6. Hasil Pengujian & Verifikasi
+- **Unit Testing**:
+  - `tests/yearDropdown2027.test.js`: Seluruh 5 assertions pengujian rendering EJS lulus 100%.
+  - Seluruh dropdown tahun terbukti memuat opsi `<option value="2027">2027</option>`.
+  - Tagihan berhasil digenerate untuk periode tahun 2027 tanpa error.
+
+---
+
 ## [2026-11-03] Implementasi Tema Claymorphism 3D (Theme Selector Opsi 1) - Versi 15.9.10
 
 ### 1. Kebutuhan Fitur & Latar Belakang

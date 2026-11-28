@@ -374,7 +374,7 @@
         <% } %>
       </select>
       <select class="fs" name="year" style="width:110px" onchange="this.form.submit()">
-        <% for(let y=new Date().getFullYear(); y>=2023; y--){ %>
+        <% for(let y=Math.max(new Date().getFullYear() + 1, 2027); y>=2023; y--){ %>
           <option value="<%= y %>" <%= filterYear==y?'selected':'' %>><%= y %></option>
         <% } %>
       </select>
