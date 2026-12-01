@@ -2,6 +2,30 @@
 
 ---
 
+## [2026-12-01] Perbaikan Koneksi WhatsApp Baileys (Fix Error 405 Connection Failure) - Versi 15.9.12
+
+### 1. Permasalahan yang Ditemukan (Problem Found)
+- Saat dilakukan pengecekan kelayakan koneksi `@whiskeysockets/baileys` (`7.0.0-rc13`) ke server WhatsApp, proses handshake gagal dengan status **`405 Connection Failure` (`{"reason":"405","location":"vll"}`)** sehingga QR code tidak dapat dihasilkan.
+
+### 2. Penyebab Utama Masalah (Root Cause)
+- `services/whatsappBot.mjs` menggunakan `fetchLatestBaileysVersion()` yang mengembalikan versi bawaan Baileys `[2, 3000, 1043857760]`, yang sudah ditolak oleh server WhatsApp Web.
+
+### 3. Solusi yang Dipilih (Chosen Solution)
+- Menambahkan fungsi helper `resolveBaileysWaVersion()` di `services/whatsappBot.mjs` yang memanggil `fetchLatestWaWebVersion({})` untuk mengambil versi WhatsApp Web aktif langsung dari server WhatsApp (`[2, 3000, 1056643362]`), disertai fallback otomatis ke `fetchLatestBaileysVersion()` jika terjadi kegagalan jaringan.
+
+### 4. Dampak Perubahan terhadap Sistem (System Impact)
+- Handshake ke server WhatsApp kembali berhasil dan menghasilkan QR code secara normal.
+- Tidak ada perubahan skema database maupun konfigurasi pengguna (`settings.json`).
+
+### 5. File yang Diubah & Ditambahkan
+- `[MODIFY]` [`services/whatsappBot.mjs`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/services/whatsappBot.mjs)
+- `[NEW]` [`tests/whatsappBaileysVersion.test.js`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/tests/whatsappBaileysVersion.test.js)
+- `[MODIFY]` [`file md/implementation_plan.md`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/file%20md/implementation_plan.md)
+- `[MODIFY]` [`version.txt`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/version.txt)
+- `[MODIFY]` [`proses.md`](file:///d:/WEBAPP/MyAdamedia%20ALL/myadamedia-billing/proses.md)
+
+---
+
 ## [2026-11-28] Penambahan Opsi Tahun 2027 Dinamis pada Seluruh Dropdown Web - Versi 15.9.11
 
 ### 1. Permasalahan yang Ditemukan (Problem Found)

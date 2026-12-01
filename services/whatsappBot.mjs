@@ -3,7 +3,12 @@ import { fileURLToPath } from 'url';
 import path from 'path';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';
-import makeWASocket, { useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } from '@whiskeysockets/baileys';
+import makeWASocket, {
+  useMultiFileAuthState,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  fetchLatestWaWebVersion
+} from '@whiskeysockets/baileys';
 
 const require = createRequire(import.meta.url);
 const { logger } = require('../config/logger.js');
@@ -889,6 +894,46 @@ export async function restartWhatsAppBot() {
   }, 1000);
 }
 
+/**
+ * Mengambil versi WhatsApp Web terbaru langsung dari server WhatsApp (fetchLatestWaWebVersion)
+ * untuk mencegah error 405 Connection Failure akibat versi bawaan Baileys yang kedaluwarsa,
+ * dengan fallback otomatis ke fetchLatestBaileysVersion() jika pengambilan gagal.
+ */
+export async function resolveBaileysWaVersion({
+  fetchWaWeb = fetchLatestWaWebVersion,
+  fetchFallback = fetchLatestBaileysVersion,
+  log = logger
+} = {}) {
+  try {
+    const waWebResult = await fetchWaWeb({});
+    if (
+      waWebResult &&
+      Array.isArray(waWebResult.version) &&
+      waWebResult.version.length === 3 &&
+      !waWebResult.error
+    ) {
+      log?.info?.(`[WA] Menggunakan versi WA Web terbaru: ${waWebResult.version.join('.')}`);
+      return {
+        version: waWebResult.version,
+        isLatest: Boolean(waWebResult.isLatest),
+        source: 'wa-web'
+      };
+    }
+    const errDetail = waWebResult?.error?.message || 'Versi WA Web tidak valid';
+    log?.warn?.(`[WA] fetchLatestWaWebVersion gagal (${errDetail}), fallback ke fetchLatestBaileysVersion...`);
+  } catch (err) {
+    log?.warn?.(`[WA] fetchLatestWaWebVersion error (${err?.message || err}), fallback ke fetchLatestBaileysVersion...`);
+  }
+
+  const fallbackResult = await fetchFallback();
+  log?.info?.(`[WA] Menggunakan versi fallback Baileys: ${fallbackResult?.version?.join?.('.') || 'unknown'}`);
+  return {
+    version: fallbackResult.version,
+    isLatest: Boolean(fallbackResult.isLatest),
+    source: 'baileys-default'
+  };
+}
+
 export async function startWhatsAppBot() {
   if (reconnectTimeout) {
     clearTimeout(reconnectTimeout);
@@ -952,7 +997,7 @@ export async function startWhatsAppBot() {
   const lidStore = new WaLidStore(lidMapPath);
 
   const { state, saveCreds } = await useMultiFileAuthState(authFolder);
-  const { version } = await fetchLatestBaileysVersion();
+  const { version } = await resolveBaileysWaVersion();
 
   const sock = makeWASocket({
     version,
